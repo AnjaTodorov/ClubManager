@@ -14,3 +14,4 @@ description: Napiši ali dopolni teste Vitest za sprejemne kriterije, regresije,
 
 - Backend potrebuje PostgreSQL. Zaženi `docker compose up -d --wait db`. `backend/test/globalSetup.ts` izvede `prisma migrate deploy` na namenski testni bazi. Vitest izvaja datoteke zaporedno, ker si delijo bazo. Uporabi privzeto `clubmanager_test` ali že pripravljeno namensko bazo, saj `pocistiBazo()` prazni tabele. Ohrani ločene baze za sočasne zagone.
 - Iz korena zaženi ciljno datoteko z `npm --prefix backend test -- sezone.test.ts` ali `npm --prefix frontend test -- api.test.ts` in ustrezno prilagodi ime. Nato izvedi `npm run lint`, `npm --prefix frontend test` in `npm --prefix backend test` ter zabeleži rezultate.
+- Pri spremembi udeležbe preveri tudi zapis, ustvarjen pred odvzemom igralne vloge. Pri preverjanju v brskalniku uporabi trening zunaj prvih osmih aktivnosti na nadzorni plošči in po oddaji preveri dostop do odgovora prek podrobnosti treninga.

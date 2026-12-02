@@ -11,6 +11,8 @@ description: Dodaj ali razširi končno točko REST API-ja ClubManager, ko zahte
 4. Vrni status in JSON po pogodbi. Za napake uporabi `backend/src/common/errors.ts`, da ohraniš obliko `{ napaka, polja? }`. Uporabi slovenska sporočila, slovenske domenske identifikatorje brez šumnikov in relativne uvoze s pripono `.js`. Če ima sprememba odjemalca, uskladi klice prek `frontend/src/api.ts` in ustrezne tipe v `frontend/src/tipi.ts`.
 5. Z [write-tests](../write-tests/SKILL.md) pokrij uspeh, neveljaven vhod in relevantne pravice. Za ekipno pot preveri tudi uporabnika iz druge ekipe. Pri pisanju v bazo preveri učinek uspešne zahteve in stanje po zavrnitvi. Kot primer uporabi `backend/test/sezone.test.ts`.
 
+Pri spremembah udeležbe preveri vlogo in veljavnost članstva za ekipo, sezono in dan treninga tudi pred zapisom. Vrstica prisotnosti lahko ostane po spremembi članstva ali vloge.
+
 ## Preverjanje
 
 Iz korena zaženi `docker compose up -d --wait db` in `npm --prefix backend test -- sezone.test.ts` z imenom ustrezne testne datoteke. Preglej pogodbo odziva in preveri, da pot doseže pričakovane middleware. Pred zaključkom izvedi skupni lint in obe celotni zbirki testov iz `AGENTS.md`.

@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../api';
-import { ObrazecTreninga, terminTreninga, ZnackaTreninga } from '../components/treningi';
+import { useUporabnik } from '../auth';
+import { KarticaTreninga, ObrazecTreninga, terminTreninga, ZnackaTreninga } from '../components/treningi';
 import { GlavaStrani, Kartica, Modal, Obvestilo, Stanje, useNalozi, useOddaja } from '../components/ui';
 import type { Trening } from '../tipi';
 
 export function TreningPodrobnosti() {
+  const uporabnik = useUporabnik();
   const id = Number(useParams().id);
   const trening = useNalozi(() => api.get<Trening>(`/treningi/${id}`), [id]);
   const [urejanje, setUrejanje] = useState(false);
@@ -17,6 +19,7 @@ export function TreningPodrobnosti() {
   const t = trening.podatki;
   // Urejanje in odpoved sta mogoča samo pri načrtovanem treningu; pri izvedenem gumba nista prikazana (US-06, AC 5).
   const lahkoUreja = t.jeTrener && t.status === 'NACRTOVAN';
+  const odgovor = t.mojaPrisotnost?.prijavljenaPrisotnost;
 
   async function odpovej() {
     const ok = await odpoved.oddaj(() => api.post(`/treningi/${id}/odpovej`));
@@ -83,6 +86,14 @@ export function TreningPodrobnosti() {
               </tr>
             </tbody>
           </table>
+        </Kartica>
+      )}
+
+      {t.status === 'NACRTOVAN' && (odgovor === 'PRIDE' || odgovor === 'NE_PRIDE') && (
+        <Kartica naslov="Moj odgovor">
+          <ul className="seznam">
+            <KarticaTreninga key={t.id} trening={t} uporabnikId={uporabnik.id} obSpremembi={trening.osvezi} samoOdgovor />
+          </ul>
         </Kartica>
       )}
 

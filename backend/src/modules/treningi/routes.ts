@@ -5,13 +5,17 @@ import { asinh, idIzPoti, zId } from '../../common/http.js';
 import { pogojVidnosti, trenutni, zahtevajVlogo } from '../../common/pravice.js';
 import { prisma } from '../../common/prisma.js';
 import { zahtevajAktivnoEkipo } from '../ekipe/routes.js';
-import { izpisTreningov, naloziTrening, preveriTermin, terminShema, uskladiPrisotnosti, zEkipo } from './skupno.js';
+import { izpisTreningov, naloziTrening, pogojiBrezOdgovora, preveriTermin, terminShema, uskladiPrisotnosti, zEkipo } from './skupno.js';
 
 const novTreningShema = terminShema.extend({ ekipaId: zId });
 
 const seznamShema = z.object({
   ekipaId: zId.optional(),
   obdobje: z.enum(['prihajajoci', 'pretekli']).default('prihajajoci'),
+  brezMojegaOdgovora: z.enum(['true', 'false'], { errorMap: () => ({ message: 'Izberite true ali false' }) }).optional(),
+}).refine(({ obdobje, brezMojegaOdgovora }) => obdobje !== 'pretekli' || brezMojegaOdgovora !== 'true', {
+  path: ['brezMojegaOdgovora'],
+  message: 'Filter je na voljo samo za prihajajoče treninge',
 });
 
 export const treningiRouter = Router();
@@ -21,14 +25,31 @@ treningiRouter.get(
   '/',
   asinh(async (req, res) => {
     const uporabnik = trenutni(req);
-    const { ekipaId, obdobje } = seznamShema.parse(req.query);
+    const { ekipaId, obdobje, brezMojegaOdgovora } = seznamShema.parse(req.query);
     const zdaj = new Date();
+    const vidnost = (await pogojVidnosti(uporabnik, 'zacetek')) as Prisma.TreningWhereInput;
+    const ekipa = ekipaId ? { ekipaId } : {};
+    if (brezMojegaOdgovora === 'true') {
+      const pogoji = await pogojiBrezOdgovora(uporabnik.id, zdaj);
+      if (!pogoji) {
+        res.json([]);
+        return;
+      }
+      const treningi = await prisma.trening.findMany({
+        where: { AND: [vidnost, ekipa, pogoji] },
+        include: zEkipo,
+        orderBy: [{ zacetek: 'asc' }, { id: 'asc' }],
+        take: 100,
+      });
+      res.json(await izpisTreningov(uporabnik, treningi));
+      return;
+    }
     const treningi = await prisma.trening.findMany({
       where: {
-        ...(await pogojVidnosti(uporabnik, 'zacetek')),
-        ...(ekipaId ? { ekipaId } : {}),
+        ...vidnost,
+        ...ekipa,
         konec: obdobje === 'prihajajoci' ? { gte: zdaj } : { lt: zdaj },
-      } as Prisma.TreningWhereInput,
+      },
       include: zEkipo,
       orderBy: { zacetek: obdobje === 'prihajajoci' ? 'asc' : 'desc' },
       take: 100,

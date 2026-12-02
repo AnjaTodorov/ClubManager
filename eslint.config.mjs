@@ -4,7 +4,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-  globalIgnores(['**/dist/**', '**/build/**', '**/coverage/**']),
+  globalIgnores(['**/dist/**', '**/build/**', '**/coverage/**', '**/.env*']),
   js.configs.recommended,
   {
     files: ['{backend,frontend}/**/*.{ts,tsx}'],

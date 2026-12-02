@@ -1,7 +1,7 @@
 import type { Prisma, Trening } from '@prisma/client';
 import type { Request } from 'express';
 import { z } from 'zod';
-import { dan } from '../../common/datumi.js';
+import { dan, dodajDni, polnocKluba } from '../../common/datumi.js';
 import { napakaPolja, niNajdeno, prepovedano } from '../../common/errors.js';
 import { zBesedilo, zDatumInUra } from '../../common/http.js';
 import { ekipeZVlogo, pogojVidnosti, sezonaZaDan, trenutni, veljavniIgralci, type PrijavljenUporabnik } from '../../common/pravice.js';
@@ -119,3 +119,25 @@ export async function izpisTreningov(uporabnik: PrijavljenUporabnik, treningi: T
 }
 
 export const zEkipo = { ekipa: { select: { id: true, naziv: true, jeArhivirana: true } } } as const;
+
+export async function pogojiBrezOdgovora(igralecId: number, zdaj: Date): Promise<Prisma.TreningWhereInput | null> {
+  const clanstva = await prisma.clanstvoVEkipi.findMany({
+    where: { uporabnikId: igralecId, vloge: { some: { vloga: 'IGRALEC' } } },
+    select: { ekipaId: true, sezonaId: true, datumPridruzitve: true, datumOdhoda: true },
+  });
+  if (clanstva.length === 0) return null;
+
+  return {
+    status: 'NACRTOVAN',
+    zacetek: { gt: zdaj },
+    OR: clanstva.map((c) => ({
+      ekipaId: c.ekipaId,
+      sezonaId: c.sezonaId,
+      zacetek: {
+        gte: polnocKluba(c.datumPridruzitve),
+        lt: c.datumOdhoda ? polnocKluba(dodajDni(c.datumOdhoda, 1)) : undefined,
+      },
+    })),
+    prisotnosti: { none: { igralecId, prijavljenaPrisotnost: { in: ['PRIDE', 'NE_PRIDE'] } } },
+  };
+}

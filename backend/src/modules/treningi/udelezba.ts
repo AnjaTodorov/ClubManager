@@ -1,9 +1,10 @@
 import { RazlogOdsotnosti } from '@prisma/client';
 import { Router } from 'express';
 import { z } from 'zod';
+import { dan } from '../../common/datumi.js';
 import { konflikt, prepovedano } from '../../common/errors.js';
 import { asinh, idIzPoti } from '../../common/http.js';
-import { trenutni } from '../../common/pravice.js';
+import { trenutni, veljaNaDan } from '../../common/pravice.js';
 import { prisma } from '../../common/prisma.js';
 import { naloziTrening, uskladiPrisotnosti } from './skupno.js';
 
@@ -39,16 +40,25 @@ udelezbaRouter.put(
       throw konflikt('Udeležbe po začetku treninga ni več mogoče spremeniti');
     }
 
-    await uskladiPrisotnosti(trening);
-    const kljuc = { treningId_igralecId: { treningId: trening.id, igralecId: uporabnik.id } };
-    // Evidenco imajo samo igralci z veljavnim članstvom na dan treninga.
-    if (!(await prisma.prisotnost.findUnique({ where: kljuc }))) {
+    // Stara evidenca lahko ostane po spremembi članstva ali igralne vloge.
+    const clanstvo = await prisma.clanstvoVEkipi.findFirst({
+      where: {
+        uporabnikId: uporabnik.id,
+        ekipaId: trening.ekipaId,
+        sezonaId: trening.sezonaId,
+        ...veljaNaDan(dan(trening.zacetek)),
+        vloge: { some: { vloga: 'IGRALEC' } },
+      },
+      select: { id: true },
+    });
+    if (!clanstvo) {
       throw prepovedano('Udeležbo lahko potrdijo samo igralci ekipe');
     }
 
+    await uskladiPrisotnosti(trening);
     const pride = podatki.odgovor === 'PRIDE';
     const prisotnost = await prisma.prisotnost.update({
-      where: kljuc,
+      where: { treningId_igralecId: { treningId: trening.id, igralecId: uporabnik.id } },
       data: {
         prijavljenaPrisotnost: podatki.odgovor,
         razlogOdsotnosti: pride ? null : podatki.razlog,

@@ -1,0 +1,78 @@
+approval_policy = "never"
+default_permissions = "clubmanager"
+
+[windows]
+sandbox = "mxc"
+
+[permissions.clubmanager]
+description = "ClubManager workspace access with protected project files and credentials"
+extends = ":workspace"
+
+[permissions.clubmanager.filesystem]
+glob_scan_max_depth = 6
+"~/.ssh" = "deny"
+"~/.gnupg" = "deny"
+"~/.git-credentials" = "deny"
+"~/.config/gh/hosts.yml" = "deny"
+
+[permissions.clubmanager.filesystem.":workspace_roots"]
+"**/.env" = "deny"
+"**/.env.*" = "deny"
+"**/*.key" = "deny"
+"**/*.pem" = "deny"
+"**/*.p12" = "deny"
+"**/*.pfx" = "deny"
+"**/*.ppk" = "deny"
+"**/id_*" = "deny"
+".codex" = "read"
+".github/workflows" = "read"
+"backend/prisma/migrations" = "read"
+"backend/prisma/schema.prisma" = "read"
+"Dockerfile" = "read"
+"docker-compose.yml" = "read"
+
+# npm installation and integration tests need network access (registry and local PostgreSQL).
+[permissions.clubmanager.network]
+enabled = true
+
+[shell_environment_policy]
+inherit = "all"
+ignore_default_excludes = false
+
+[shell_environment_policy.filters]
+PATH = "include"
+HOME = "include"
+USER = "include"
+USERPROFILE = "include"
+SystemRoot = "include"
+SystemDrive = "include"
+ComSpec = "include"
+PATHEXT = "include"
+APPDATA = "include"
+LOCALAPPDATA = "include"
+ProgramData = "include"
+"ProgramFiles*" = "include"
+WINDIR = "include"
+TEMP = "include"
+TMP = "include"
+TMPDIR = "include"
+LANG = "include"
+"LC_*" = "include"
+TERM = "include"
+
+[features]
+hooks = true
+
+[mcp_servers.playwright]
+command = "cmd.exe"
+args = [
+  "/d", "/c", "npx", "--yes", "@playwright/mcp@0.0.86",
+  "--headless", "--isolated", "--browser", "chromium", "--block-service-workers",
+  "--allowed-origins=http://localhost:5173;http://localhost:3000",
+  "--output-dir", "node_modules/.cache/clubmanager-playwright-mcp",
+]
+startup_timeout_sec = 120
+enabled_tools = [
+  "browser_navigate", "browser_snapshot", "browser_wait_for",
+  "browser_console_messages", "browser_network_requests", "browser_close",
+]

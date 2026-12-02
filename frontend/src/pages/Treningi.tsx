@@ -1,15 +1,82 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { useUporabnik } from '../auth';
-import { ObrazecTreninga, terminTreninga, ZnackaTreninga } from '../components/treningi';
-import { GlavaStrani, Kartica, Obvestilo, Stanje, useNalozi } from '../components/ui';
+import { KarticaTreninga, ObrazecTreninga, terminTreninga, ZnackaTreninga } from '../components/treningi';
+import { GlavaStrani, izNapake, Kartica, Obvestilo, Stanje, useNalozi } from '../components/ui';
 import type { Trening } from '../tipi';
+
+function TreningiBrezOdgovora({ uporabnikId }: { uporabnikId: number }) {
+  const [treningi, setTreningi] = useState<Trening[]>([]);
+  const [nalaganje, setNalaganje] = useState(true);
+  const [napaka, setNapaka] = useState<string | null>(null);
+  const [konflikt, setKonflikt] = useState<string | null>(null);
+  const [zahteva, setZahteva] = useState(0);
+  const zadnjaZahteva = useRef(0);
+
+  useEffect(() => {
+    let aktivna = true;
+    const jeAktualna = () => aktivna && zahteva === zadnjaZahteva.current;
+    void api.get<Trening[]>('/treningi?obdobje=prihajajoci&brezMojegaOdgovora=true').then(
+      (podatki) => {
+        if (!jeAktualna()) return;
+        setTreningi(podatki);
+        setNalaganje(false);
+      },
+      (e: unknown) => {
+        if (!jeAktualna()) return;
+        setNapaka(izNapake(e).sporocilo);
+        setNalaganje(false);
+      },
+    );
+    return () => { aktivna = false; };
+  }, [zahteva]);
+
+  function osvezi() {
+    zadnjaZahteva.current += 1;
+    setZahteva(zadnjaZahteva.current);
+    setNapaka(null);
+    setNalaganje(true);
+  }
+
+  return (
+    <>
+      {konflikt && <Obvestilo vrsta="napaka">{konflikt}</Obvestilo>}
+      <Stanje nalaganje={nalaganje} napaka={napaka} />
+      {napaka && <button className="gumb" onClick={osvezi}>Poskusi znova</button>}
+      {!napaka && !nalaganje && treningi.length === 0 && (
+        <p className="tiho">Ni prihajajočih treningov brez vašega odgovora.</p>
+      )}
+      {!napaka && treningi.length > 0 && (
+        <ul className="seznam">
+          {treningi.map((t) => (
+            <KarticaTreninga
+              key={t.id}
+              trening={t}
+              uporabnikId={uporabnikId}
+              odgovorBrezEvidence
+              obSpremembi={() => {
+                setKonflikt(null);
+                setTreningi((prejsnji) => prejsnji.filter((trening) => trening.id !== t.id));
+                osvezi();
+              }}
+              obKonfliktu={(sporocilo) => {
+                setKonflikt(sporocilo);
+                osvezi();
+              }}
+            />
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}
 
 export function Treningi() {
   const uporabnik = useUporabnik();
   const [obdobje, setObdobje] = useState<'prihajajoci' | 'pretekli'>('prihajajoci');
-  const treningi = useNalozi(() => api.get<Trening[]>(`/treningi?obdobje=${obdobje}`), [obdobje]);
+  const [brezOdgovora, setBrezOdgovora] = useState(false);
+  const treningi = useNalozi(() => api.get<Trening[]>(`/treningi?obdobje=${obdobje}`), [obdobje, brezOdgovora]);
   const [obrazecOdprt, setObrazecOdprt] = useState(false);
   const [uspeh, setUspeh] = useState<string | null>(null);
 
@@ -39,6 +106,7 @@ export function Treningi() {
             obUspehu={async (t) => {
               setObrazecOdprt(false);
               setObdobje('prihajajoci');
+              setBrezOdgovora(false);
               setUspeh(`Trening ekipe ${t.ekipa.naziv} je ustvarjen in viden v razporedu igralcev.`);
               await treningi.osvezi();
             }}
@@ -51,17 +119,30 @@ export function Treningi() {
             <button className={`gumb gumb-majhen${obdobje === 'prihajajoci' ? ' gumb-glavni' : ''}`} onClick={() => setObdobje('prihajajoci')}>
               Prihajajoči
             </button>
-            <button className={`gumb gumb-majhen${obdobje === 'pretekli' ? ' gumb-glavni' : ''}`} onClick={() => setObdobje('pretekli')}>
+            <button className={`gumb gumb-majhen${obdobje === 'pretekli' ? ' gumb-glavni' : ''}`} onClick={() => {
+              setObdobje('pretekli');
+              setBrezOdgovora(false);
+            }}>
               Pretekli
             </button>
+            {obdobje === 'prihajajoci' && (
+              <button
+                className={`gumb gumb-majhen${brezOdgovora ? ' gumb-glavni' : ''}`}
+                aria-pressed={brezOdgovora}
+                onClick={() => setBrezOdgovora((vklopljen) => !vklopljen)}
+              >
+                Brez mojega odgovora
+              </button>
+            )}
           </div>
         }
       >
-        <Stanje nalaganje={treningi.nalaganje} napaka={treningi.napaka} />
-        {treningi.podatki && treningi.podatki.length === 0 && (
+        {brezOdgovora && <TreningiBrezOdgovora uporabnikId={uporabnik.id} />}
+        {!brezOdgovora && <Stanje nalaganje={treningi.nalaganje} napaka={treningi.napaka} />}
+        {!brezOdgovora && treningi.podatki && treningi.podatki.length === 0 && (
           <p className="tiho">{obdobje === 'prihajajoci' ? 'Ni prihajajočih treningov.' : 'Ni preteklih treningov.'}</p>
         )}
-        {treningi.podatki && treningi.podatki.length > 0 && (
+        {!brezOdgovora && treningi.podatki && treningi.podatki.length > 0 && (
           <div className="tabela-ovoj">
             <table>
               <thead>

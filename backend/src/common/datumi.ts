@@ -1,6 +1,7 @@
 /** Pomožne funkcije za delo z datumi. Koledarski dnevi se računajo v časovnem pasu kluba. */
 const PAS = 'Europe/Ljubljana';
 const fmt = new Intl.DateTimeFormat('en-CA', { timeZone: PAS, year: 'numeric', month: '2-digit', day: '2-digit' });
+const fmtOdmik = new Intl.DateTimeFormat('en', { timeZone: PAS, timeZoneName: 'longOffset' });
 
 /** Koledarski dan (polnoč UTC) za dani trenutek – primerljiv s polji tipa DATE v bazi. */
 export function dan(trenutek: Date = new Date()): Date {
@@ -9,6 +10,12 @@ export function dan(trenutek: Date = new Date()): Date {
 
 /** Zapis LLLL-MM-DD za polje tipa DATE. */
 export const kotDatum = (d: Date) => d.toISOString().slice(0, 10);
+
+/** Trenutek lokalne polnoči za datum, shranjen kot polnoč UTC. */
+export function polnocKluba(datum: Date): Date {
+  const odmik = fmtOdmik.formatToParts(datum).find((del) => del.type === 'timeZoneName')?.value.slice(3) || 'Z';
+  return new Date(`${kotDatum(datum)}T00:00:00${odmik}`);
+}
 
 export const dodajDni = (d: Date, dni: number) => new Date(d.getTime() + dni * 86_400_000);
 export const dodajMinute = (d: Date, minute: number) => new Date(d.getTime() + minute * 60_000);

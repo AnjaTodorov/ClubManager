@@ -1,6 +1,8 @@
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
+  // Test configuration below supplies safe values; do not load local secrets from .env.
+  envDir: false,
   test: {
     environment: 'node',
     include: ['test/**/*.test.ts'],

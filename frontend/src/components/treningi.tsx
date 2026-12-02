@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { api } from '../api';
+import { api, ApiNapaka } from '../api';
 import { danes, datumUra, lokalniDeli, ura, vIso } from '../format';
 import { RAZLOGI_ODSOTNOSTI, STATUSI_TRENINGA, type RazlogOdsotnosti, type Trening } from '../tipi';
 import { Obvestilo, Polje, useOddaja, Znacka } from './ui';
@@ -116,7 +116,14 @@ export function DatumAktivnosti({ datum, tekma = false }: { datum: string; tekma
   );
 }
 
-export function KarticaTreninga({ trening: t, uporabnikId, obSpremembi }: { trening: Trening; uporabnikId: number; obSpremembi: () => void }) {
+export function KarticaTreninga({ trening: t, uporabnikId, obSpremembi, odgovorBrezEvidence = false, obKonfliktu, samoOdgovor = false }: {
+  trening: Trening;
+  uporabnikId: number;
+  obSpremembi: () => void;
+  odgovorBrezEvidence?: boolean;
+  obKonfliktu?: (sporocilo: string) => void;
+  samoOdgovor?: boolean;
+}) {
   const [odsotnost, setOdsotnost] = useState(false);
   const [razlog, setRazlog] = useState<RazlogOdsotnosti | ''>(t.mojaPrisotnost?.razlogOdsotnosti ?? '');
   const [komentar, setKomentar] = useState(t.mojaPrisotnost?.komentar ?? '');
@@ -127,27 +134,40 @@ export function KarticaTreninga({ trening: t, uporabnikId, obSpremembi }: { tren
   const zaklenjeno = t.seJeZacel || t.status !== 'NACRTOVAN';
 
   async function poslji(telo: { odgovor: 'PRIDE' | 'NE_PRIDE'; razlog?: string; komentar?: string }) {
-    const ok = await oddaja.oddaj(() => api.put(`/treningi/${t.id}/udelezba/${uporabnikId}`, telo));
+    let konflikt: ApiNapaka | undefined;
+    const ok = await oddaja.oddaj(async () => {
+      try {
+        await api.put(`/treningi/${t.id}/udelezba/${uporabnikId}`, telo);
+      } catch (e) {
+        if (e instanceof ApiNapaka && e.status === 409) konflikt = e;
+        throw e;
+      }
+    });
     if (ok) {
       setOdsotnost(false);
       obSpremembi();
+    } else if (konflikt && obKonfliktu) {
+      oddaja.pocisti();
+      obKonfliktu(konflikt.message);
     }
   }
 
   return (
     <li className={`aktivnost${odpovedan ? ' aktivnost-odpovedana' : ''}`}>
-      <DatumAktivnosti datum={t.zacetek} />
+      {!samoOdgovor && <DatumAktivnosti datum={t.zacetek} />}
       <div className="aktivnost-telo">
         <div className="vrstica">
-          <div className="aktivnost-glava">
-            <Znacka barva="zelena">Trening</Znacka>
-            <Link to={`/treningi/${t.id}`} className={odpovedan ? 'precrtano' : undefined}>
-              <strong>{t.ekipa.naziv}</strong>
-            </Link>
-            {t.jeSpremenjen && <Znacka barva="rumena">Spremenjeno</Znacka>}
-            {odpovedan && <Znacka barva="rdeca">Odpovedan</Znacka>}
-          </div>
-          {t.mojaPrisotnost && !odpovedan && (
+          {!samoOdgovor && (
+            <div className="aktivnost-glava">
+              <Znacka barva="zelena">Trening</Znacka>
+              <Link to={`/treningi/${t.id}`} className={odpovedan ? 'precrtano' : undefined}>
+                <strong>{t.ekipa.naziv}</strong>
+              </Link>
+              {t.jeSpremenjen && <Znacka barva="rumena">Spremenjeno</Znacka>}
+              {odpovedan && <Znacka barva="rdeca">Odpovedan</Znacka>}
+            </div>
+          )}
+          {(t.mojaPrisotnost || odgovorBrezEvidence) && !odpovedan && (
             <div className="dejanja">
               <button
                 className={`gumb${prijava === 'PRIDE' ? ' gumb-glavni' : ''}`}
@@ -168,17 +188,17 @@ export function KarticaTreninga({ trening: t, uporabnikId, obSpremembi }: { tren
             </div>
           )}
         </div>
-        <p className={odpovedan ? 'precrtano' : undefined}>
-          {terminTreninga(t)} · {t.lokacija}
-        </p>
-        {t.vsebina && !odpovedan && <p className="tiho majhno">{t.vsebina}</p>}
+        {!samoOdgovor && (
+          <p className={odpovedan ? 'precrtano' : undefined}>{terminTreninga(t)} · {t.lokacija}</p>
+        )}
+        {!samoOdgovor && t.vsebina && !odpovedan && <p className="tiho majhno">{t.vsebina}</p>}
         {prijava === 'NE_PRIDE' && t.mojaPrisotnost?.razlogOdsotnosti && !odsotnost && (
           <p className="tiho majhno">
             Razlog odsotnosti: {RAZLOGI_ODSOTNOSTI[t.mojaPrisotnost.razlogOdsotnosti]}
             {t.mojaPrisotnost.komentar && ` – ${t.mojaPrisotnost.komentar}`}
           </p>
         )}
-        {t.povzetek && !odpovedan && (
+        {!samoOdgovor && t.povzetek && !odpovedan && (
           <p className="tiho majhno">
             {t.povzetek.pride} pride · {t.povzetek.nePride} odsotnih · {t.povzetek.niOdgovora} brez odgovora
           </p>

@@ -188,6 +188,19 @@ ClubManager/
 
 Pregled implementacije in ocena petih uporabniških zgodb sta v dokumentu [07 – Pregled projekta](docs/07-pregled-projekta.md). Razvoj je voden na [GitHub Project tabli](https://github.com/users/DAVIDekNOVAK/projects/3).
 
+## Agentno programiranje
+
+Projekt uporablja Codex CLI. Po namestitvi projektnih odvisnosti iz [AGENTS.md](AGENTS.md#zagon-in-preverjanje) v korenu zaženi `codex`. Če CLI zahteva zaupanje projektu, najprej preglej `.codex/config.toml` in potrdi zaupanje. Z `/hooks` preglej in potrdi projektni hook, z `/mcp` pa preveri priklop Playwrighta.
+
+| Datoteka ali mapa | Namen |
+| --- | --- |
+| [AGENTS.md](AGENTS.md) | Ukazi, zgradba projekta, konvencije in obvezna preverjanja. |
+| [add-api-endpoint](.agents/skills/add-api-endpoint/SKILL.md) in [write-tests](.agents/skills/write-tests/SKILL.md) | Ponovljiva postopka za razširitev REST API-ja in pisanje testov po projektnih konvencijah. |
+| [.codex/hooks.json](.codex/hooks.json) in [lint-edited.mjs](.codex/hooks/lint-edited.mjs) | `PostToolUse` po urejanju z `apply_patch` požene ESLint nad spremenjenimi izvornimi datotekami TypeScript. |
+| [.codex/config.toml](.codex/config.toml) in [safety.rules](.codex/rules/safety.rules) | Profil dovoljenj, zaščitene poti, omejitve okolja in pravila za ukaze. |
+| [Playwright MCP](docs/playwright-mcp.md) | Namestitev Chromiuma in lokalno preverjanje z MCP strežnikom, določenim v `.codex/config.toml`. |
+| [Specifikacija](docs/specs/001-treningi-brez-odgovora/spec.md), [načrt](docs/specs/001-treningi-brez-odgovora/plan.md) in [naloge](docs/specs/001-treningi-brez-odgovora/tasks.md) | Specifikacijski razvoj funkcionalnosti »Treningi brez mojega odgovora« od meril do preverjanja. |
+
 ## Dokumentacija
 
 - [01 – Zasnova rešitve](docs/01-zasnova-resitve.md)

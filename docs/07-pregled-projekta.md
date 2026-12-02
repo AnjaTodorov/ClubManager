@@ -26,6 +26,21 @@ Izbral sem pet zgodb, ki pokrijejo administracijo kluba, delo trenerja in vklju�
 
 Pri lokalnem zagonu sem s podatki iz `db:seed` preveril odziv frontenda in API-ja, prijavo administratorja prek razvojnega posrednika Vite ter dostop do statistike zaključene sezone prek API-ja. Na ločeni lokalni podatkovni bazi je uspelo vseh 120 obstoječih testov backenda.
 
+### Treningi brez mojega odgovora
+
+Na strani **Treningi** v pogledu **Prihajajoči** filter **Brez mojega odgovora** prikaže treninge, na katere igralec še lahko odgovori. Po potrditvi udeležbe ali odsotnosti trening izgine iz filtriranega prikaza. Običajni razpored ostane dostopen ob izklopu filtra.
+
+Za ponovitev uporabi namensko lokalno bazo iz [navodil za Playwright MCP](playwright-mcp.md). Pripravi istega igralca, trenerja in prihodnje treninge z različnimi lokacijami, tudi že potrjen in odpovedan trening. Prijavi igralca, odpri `/treningi` in primerjaj običajni prikaz s filtriranim. Pri prvem čakajočem treningu izberi **Pridem**. Pri drugem izberi **Ne pridem**, poskusi oddati brez razloga, nato izberi razlog in ponovi oddajo. Za pot konflikta naj trener v ločeni lokalni seji odpove trening, ki ga ima igralec še odprtega v filtriranem prikazu. Ob naslednji oddaji preveri pojasnilo in osvežen seznam.
+
+Skill `add-api-endpoint` je bil uporabljen za razširitev zaščitenega `GET /api/treningi`, validacijo Zod, izračun upravičenosti v Prismi in preverjanje igralnega članstva pred zapisom prek `PUT`. Skill `write-tests` je vodil 14 novih preizkusov v zbirki Supertest z obstoječimi pripravljalnimi funkcijami, nadzorovanim testnim časom in preverjanjem zapisa v namenski bazi. Pokritost vseh kriterijev je opisana v [tehničnem načrtu](specs/001-treningi-brez-odgovora/plan.md).
+
+**Dejansko preverjanje.** Codex CLI 0.172.0 je za brskalniški preizkus uporabil `browser_navigate`, `browser_fill_form`, `browser_click`, `browser_wait_for`, `browser_snapshot`, `browser_select_option`, `browser_network_requests`, `browser_console_messages` in `browser_close`. Tri orodja za interakcijo so bila omogočena samo v namenski seji. Uporabljeni so bili lokalni testni računi in ločena baza.
+
+- Posnetki dostopnosti so potrdili vrstni red, prikaz gumba brez evidence, izginotje treninga po obeh odgovorih, prazno stanje, pojasnilo po odpovedi in ponastavitev filtra ob preklopu obdobja. Preverjen je tudi ponovni poskus po namerno sproženem lokalnem `503`.
+- Omrežni pregled je potrdil uspešno oddajo `200`, napako polja `400`, konflikt `409` in preskusni `503`. Projektni hook je pri neposrednem preverjanju spremenjenih izvornih datotek vrnil uspešen ESLint.
+- Končni pregled je s Playwright MCP potrdil še, da je shranjeni odgovor za deveti trening mogoče videti in spremeniti v podrobnostih. Supertest je potrdil, da po odvzemu igralne vloge stara evidenca ne omogoči nove oddaje (`403`).
+- `npm run lint`, `npm --prefix frontend test` in `npm --prefix backend test` so uspeli. Frontend ima 9 uspešnih testov, backend 141. Uspeli sta tudi obe produkcijski gradnji.
+
 ### Ročno preverjanje v brskalniku
 
 - **Sezone.** Kot administrator poskusi shraniti sezono s koncem pred začetkom in nato še sezono s prekrivajočimi se datumi. Preveri prikaz obeh napak in v statistiki ekipe Člani izberi zaključeno sezono.

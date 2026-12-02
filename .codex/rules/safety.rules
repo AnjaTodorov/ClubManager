@@ -1,0 +1,11 @@
+# Match direct command invocations. Blocking every direct push also covers force refspecs.
+prefix_rule(pattern = [["git", "git.exe"], "push"], decision = "forbidden",
+            justification = "Pushes are performed by the repository owner.",
+            match = ["git push --force origin", "git push origin --force-with-lease", "git push origin +HEAD:main"],
+            not_match = ["git status"])
+prefix_rule(pattern = [["git", "git.exe"], "reset", "--hard"], decision = "forbidden")
+prefix_rule(pattern = [["git", "git.exe"], "clean"], decision = "forbidden")
+prefix_rule(pattern = [["rm", "rm.exe"], ["-rf", "-fr", "-r", "-R", "--recursive", "-f", "--force"]],
+            decision = "forbidden", match = ["rm -rf example", "rm -f -r example"])
+prefix_rule(pattern = [["Remove-Item", "remove-item", "rmdir", "rd"], ["-Recurse", "-recurse", "/s", "/S"]],
+            decision = "forbidden")

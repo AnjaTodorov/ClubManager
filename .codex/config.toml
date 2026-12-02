@@ -62,3 +62,17 @@ TERM = "include"
 
 [features]
 hooks = true
+
+[mcp_servers.playwright]
+command = "cmd.exe"
+args = [
+  "/d", "/c", "npx", "--yes", "@playwright/mcp@0.0.86",
+  "--headless", "--isolated", "--browser", "chromium", "--block-service-workers",
+  "--allowed-origins=http://localhost:5173;http://localhost:3000",
+  "--output-dir", "node_modules/.cache/clubmanager-playwright-mcp",
+]
+startup_timeout_sec = 120
+enabled_tools = [
+  "browser_navigate", "browser_snapshot", "browser_wait_for",
+  "browser_console_messages", "browser_network_requests", "browser_close",
+]

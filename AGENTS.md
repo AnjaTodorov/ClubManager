@@ -49,3 +49,7 @@ Pred zaključkom vsake spremembe sam zaženi skupni lint in oba testna ukaza. Po
 
 - Uporabi `playwright` za preverjanje izrisa obstoječih strani, dostopnih oznak in napak v brskalniku. Preverjaj samo lokalni ClubManager na `http://localhost:5173` ali njegov lokalni API na `http://localhost:3000` z razvojnimi oziroma testnimi podatki.
 - Po zagonu aplikacije uporabi `browser_navigate` in `browser_snapshot`. Po potrebi preveri konzolo in omrežne zahteve ter na koncu uporabi `browser_close`. Namestitev Chromiuma, zagon Codexa in pričakovani rezultat so opisani v [docs/playwright-mcp.md](docs/playwright-mcp.md).
+
+## ClubManager MCP
+
+- Uporabi `clubmanager` za branje lokalnega razporeda in oddajo odgovora namenskega igralca. Za zapis potrebuješ izrecno zahtevo uporabnika. Pred oddajo z `seznam_treningov` preveri točen ID treninga. Navodila za račun, zagon in preizkus so v [mcp-server/README.md](mcp-server/README.md).

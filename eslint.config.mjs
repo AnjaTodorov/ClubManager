@@ -7,7 +7,7 @@ export default defineConfig(
   globalIgnores(['**/dist/**', '**/build/**', '**/coverage/**', '**/.env*']),
   js.configs.recommended,
   {
-    files: ['{backend,frontend}/**/*.{ts,tsx}'],
+    files: ['{backend,frontend,mcp-server}/**/*.{ts,tsx}'],
     extends: [tseslint.configs.recommended, tseslint.configs.stylistic],
     rules: {
       '@typescript-eslint/no-unused-vars': ['error', {
